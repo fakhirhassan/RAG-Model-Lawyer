@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RAG Model</title>
+  <script>
+    async function uploadPDF() {
+      const fileInput = document.getElementById("pdfFile");
+      const file = fileInput.files[0];
+      if (!file) {
+        alert("Please select a PDF first!");
+        return;
+      }
+
+      let formData = new FormData();
+      formData.append("pdf", file);
+
+      const response = await fetch("/upload", {
+        method: "POST",
+        body: formData
+      });
+      const result = await response.json();
+      document.getElementById("uploadResult").innerText = result.message || result.error;
+    }
+
+    async function sendQuery() {
+      const query = document.getElementById("queryText").value;
+      if (!query) {
+        alert("Please enter a query!");
+        return;
+      }
+
+      const response = await fetch("/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query })
+      });
+
+      const result = await response.json();
+
+      let display = "Answer:\n" + result.response + "\n\n";
+      display += "Sources:\n" + result.sources.join(", ") + "\n\n";
+      
+      if (result.chunks && result.chunks.length > 0) {
+        display += "Retrieved Chunks:\n";
+        result.chunks.forEach((chunk, i) => {
+          display += `\n[${i+1}] ${chunk}\n---\n`;
+        });
+      }
+
+      document.getElementById("searchResult").innerText = display;
+    }
+  </script>
+</head>
+<body>
+  <h2>RAG Model Demo</h2>
+
+  <h3>Upload PDF</h3>
+  <input type="file" id="pdfFile" accept="application/pdf">
+  <button onclick="uploadPDF()">Upload</button>
+  <p id="uploadResult"></p>
+
+  <hr>
+
+  <h3>Ask a Question</h3>
+  <input type="text" id="queryText" placeholder="Type your question here" size="50">
+  <button onclick="sendQuery()">Search</button>
+  <pre id="searchResult"></pre>
+</body>
+</html>
